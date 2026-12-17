@@ -158,7 +158,8 @@ html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell:fullscreen{height
 /* Rack header stays on one line. */
 @media (min-width:821px){
   html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
-  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child{flex:1 1 auto!important;min-width:0!important;display:block!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{flex-wrap:nowrap!important;min-width:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child{flex:1 1 120px!important;min-width:110px!important;display:block!important}
   html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find input[type="search"]{width:100%!important}
   html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle{flex:none!important;white-space:nowrap!important;display:flex!important;align-items:center;gap:6px}
   html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>button{flex:none!important;min-height:32px!important;height:32px!important}
@@ -171,7 +172,9 @@ html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell:fullscreen{height
   html[data-booth-ui="2"]{--b2-left:204px;--b2-right:252px}
   .aw-b2-bar .aw-catalog-status,.aw-b2-btn>span{display:none!important}
   html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle span{font-size:0!important}
-  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle span::after{content:'3D only';font-size:10px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle span::after{content:'3D';font-size:10px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child{min-width:96px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{gap:6px!important}
 }
 
 /* Small tablets: the Scheme Dossier opens over the stage from the app bar instead of taking a column. */
@@ -191,4 +194,19 @@ html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell:fullscreen{height
 @media (min-width:821px){
   html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory [data-league-controls],.aw-driver-wall [data-driver-controls]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;grid-template-rows:none!important;overflow:visible!important}
   html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory [data-league-controls],.aw-driver-wall [data-driver-controls])>*{grid-column:1!important;width:auto!important;min-width:0!important;max-width:none!important}
+}
+/* Laptop widths: compact rack header (accessible names are unchanged). */
+@media (min-width:821px) and (max-width:1279.98px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-control-bench{grid-template-columns:minmax(0,1fr) auto!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{grid-column:1!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-controls{grid-column:2!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is([data-prev-paint],[data-next-paint]){font-size:0!important;min-width:36px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-prev-paint]::after{content:'←';font-size:14px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-next-paint]::after{content:'→';font-size:14px}
+}
+@media (min-width:821px) and (max-width:1279.98px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-rack-search-clear]{font-size:0!important;min-width:32px!important;padding:0 8px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-rack-search-clear]::after{content:'Reset';font-size:9px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-random-paint]{padding:0 8px!important}
 }
