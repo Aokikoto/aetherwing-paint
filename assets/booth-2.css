@@ -1,0 +1,212 @@
+/* Paint Booth 2.0 — experimental showroom layout (opt-in with ?ui=2, back with ?ui=1).
+   Everything is scoped to html[data-booth-ui="2"]; the classic booth is untouched.
+   It re-arranges the existing panels — the catalog, selection, 3D stage, scenes and
+   export logic are the same code as the classic booth. */
+html:not([data-booth-ui="2"]) .aw-b2-only,html:not([data-booth-ui="2"]) .aw-b2-bar,html:not([data-booth-ui="2"]) .aw-b2-cam{display:none!important}
+
+html[data-booth-ui="2"]{
+  --b2-bar:52px;--b2-line:#2a3038;--b2-line-2:#3a424c;--b2-panel:#0e1116;--b2-panel-2:#141920;--b2-ink:#eef1f4;--b2-ink-2:#b4bcc6;--b2-ink-3:#8a939e;
+  --b2-accent:var(--booth-accent,#e10600);--b2-red:#e10600;--b2-radius:4px;--b2-rack:206px;
+  --b2-mono:'Share Tech Mono',ui-monospace,monospace;--b2-display:'Saira Condensed','Arial Narrow',Arial,sans-serif;
+  scroll-padding-top:var(--b2-bar);
+}
+/* The app bar replaces the website header and the large facility banner. */
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .site-header,
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-facility-hud,
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-facility-instruction,
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rail-note,
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-driver-wall-foot{display:none!important}
+
+.aw-b2-bar{position:sticky;top:0;z-index:900;display:flex;align-items:center;gap:12px;height:var(--b2-bar);padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:#07090c;border-bottom:1px solid var(--b2-line);color:var(--b2-ink);font:500 14px/1.2 Inter,system-ui,sans-serif}
+.aw-b2-bar::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--b2-red) 0 36%,#fff 36% 44%,#6b7179 44% 50%,var(--b2-red) 50% 70%,#3f64ff 70%)}
+.aw-b2-brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:none}
+.aw-b2-brand img{height:28px;width:auto;display:block}
+.aw-b2-brand b{font:800 18px/1 var(--b2-display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.aw-b2-context{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding-left:12px;border-left:1px solid var(--b2-line);font:400 12px/1.2 var(--b2-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--b2-ink-2)}
+.aw-b2-context span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-b2-context strong{color:var(--b2-ink);font-weight:400}
+.aw-b2-context i{font-style:normal;color:var(--b2-ink-3)}
+.aw-b2-bar .aw-catalog-status{margin:0!important;padding:0!important;border:0!important;background:none!important;font:400 11px/1.2 var(--b2-mono)!important;color:var(--b2-ink-3)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
+.aw-b2-actions{display:flex;align-items:center;gap:6px;flex:none}
+.aw-b2-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;min-height:40px;padding:0 12px;border:1px solid var(--b2-line-2);border-radius:var(--b2-radius);background:var(--b2-panel-2);color:var(--b2-ink);font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.aw-b2-btn:hover{border-color:#5a6470;background:#1b222b}
+.aw-b2-btn[aria-pressed="true"]{background:#1d252f;box-shadow:inset 0 -2px #8fa3b8}
+.aw-b2-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.aw-b2-btn:focus-visible,.aw-b2-cam button:focus-visible,.aw-b2-sheet-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* Phone sheet headers only exist inside sheets. */
+.aw-b2-sheet-head{display:none}
+
+/* ── Desktop/tablet workspace ─────────────────────────────── */
+@media (min-width:821px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-facility{padding:0!important;margin:0!important;max-width:none!important;border:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell{
+    display:grid!important;height:calc(100svh - var(--b2-bar));min-height:600px;margin:0!important;padding:0!important;gap:0!important;max-width:none!important;border:0!important;border-radius:0!important;
+    grid-template-columns:var(--b2-left,236px) minmax(0,1fr) var(--b2-right,300px)!important;
+    grid-template-rows:minmax(0,auto) minmax(0,1fr) var(--b2-rack)!important;
+    grid-template-areas:"garage stage dossier" "stalls stage dossier" "stalls rack dossier"!important;
+    transition:grid-template-columns .2s ease}
+  html[data-booth-ui="2"][data-b2-left="closed"]{--b2-left:0px}
+  html[data-booth-ui="2"][data-b2-right="closed"]{--b2-right:0px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-garage-directory{grid-area:garage!important;max-height:46svh;overflow:auto!important;border-right:1px solid var(--b2-line)!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-driver-wall{grid-area:stalls!important;overflow:auto!important;border-right:1px solid var(--b2-line)!important;border-top:1px solid var(--b2-line)!important;min-height:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room{grid-area:stage!important;height:auto!important;min-height:0!important;margin:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-control-bench{grid-area:rack!important;min-height:0!important;margin:0!important;border-top:1px solid var(--b2-line)!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-info{grid-area:dossier!important;position:relative!important;inset:auto!important;transform:none!important;width:auto!important;max-height:none!important;height:auto!important;overflow:auto!important;opacity:1!important;visibility:visible!important;border-left:1px solid var(--b2-line)!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+  html[data-booth-ui="2"][data-b2-left="closed"]:not(#pb):not(#b2) body :is(.aw-garage-directory,.aw-driver-wall),
+  html[data-booth-ui="2"][data-b2-right="closed"]:not(#pb):not(#b2) body .aw-booth-info{visibility:hidden!important;border:0!important}
+  /* The dossier is always open here, so its open/close toggles are not needed. */
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-info [data-toggle-info],
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room .aw-info-tab{display:none!important}
+
+  /* Paint Rack: one horizontal row of equal 16:9 thumbnails. */
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-control-bench{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto minmax(0,1fr)!important;gap:6px 12px!important;padding:8px 12px!important;background:var(--b2-panel)!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-label{grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center;gap:8px;padding:0!important;border:0!important;background:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center;gap:10px;padding:0!important;border:0!important;background:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find input[type="search"]{min-height:32px!important;height:32px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-controls{grid-column:3!important;grid-row:1!important;padding:0!important;border:0!important;background:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-nav-controls{display:flex!important;gap:6px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-nav-controls button{min-height:32px!important;padding:0 10px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-mobile-quick-picker{display:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack{grid-column:1/-1!important;grid-row:2!important;display:flex!important;flex-flow:row nowrap!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:0 0 4px!important;margin:0!important;border:0!important;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#3a424c transparent}
+}
+
+/* Rack cards (all widths) */
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button{flex:0 0 auto!important;width:168px!important;min-width:168px!important;height:auto!important;min-height:0!important;display:grid!important;grid-template-columns:1fr!important;grid-template-rows:auto auto!important;gap:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:1px solid var(--b2-line)!important;border-radius:var(--b2-radius)!important;background:var(--b2-panel-2)!important;text-align:left!important;scroll-snap-align:start;cursor:pointer}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button img{grid-row:1!important;display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;object-fit:contain!important;background:radial-gradient(ellipse at 50% 70%,#252c35,#0b0e12 70%)!important;border:0!important;margin:0!important;padding:4px!important;box-sizing:border-box!important;max-width:none!important;max-height:none!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button>span{grid-row:2!important;display:block!important;padding:6px 8px 7px!important;margin:0!important;min-width:0!important;border:0!important;background:none!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button:hover{border-color:#56606c!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button.is-active{border-color:var(--b2-accent)!important;box-shadow:inset 0 0 0 1px var(--b2-accent),0 0 0 1px var(--b2-accent)!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button.is-active>span::before{content:'ON STAGE';display:inline-block;margin:0 0 4px;padding:2px 5px;background:var(--b2-accent);color:#fff;font:700 9px/1.2 var(--b2-mono);letter-spacing:.1em}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
+
+/* No approved image (or it failed to load): an intentional placeholder, never another paint. */
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button[data-b2-noimg] img{visibility:hidden!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button[data-b2-noimg]{position:relative}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button[data-b2-noimg]::before{content:'Render unavailable';position:absolute;left:0;right:0;top:0;aspect-ratio:16/9;display:grid;place-items:center;color:var(--b2-ink-3);font:400 10px/1 var(--b2-mono);letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+
+/* Camera toolbar: an accessible alternative to dragging. */
+.aw-b2-cam{position:absolute;z-index:40;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;max-width:calc(100% - 24px);padding:4px;border:1px solid var(--b2-line-2);border-radius:var(--b2-radius);background:rgba(8,10,13,.86);overflow-x:auto;scrollbar-width:none}
+.aw-b2-cam::-webkit-scrollbar{display:none}
+.aw-b2-cam button{flex:none;min-height:32px;min-width:32px;padding:0 9px;border:1px solid transparent;border-radius:3px;background:none;color:var(--b2-ink-2);font:400 11px/1 var(--b2-mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.aw-b2-cam button:hover{color:#fff;background:#1b222b}
+.aw-b2-cam button[aria-pressed="true"]{color:#fff;border-color:var(--b2-accent)}
+.aw-b2-cam button[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.aw-b2-cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.aw-b2-cam-sep{flex:none;width:1px;height:20px;margin:0 3px;background:var(--b2-line-2)}
+.aw-b2-cam-note{flex:none;padding:0 8px;color:var(--b2-ink-3);font:400 11px/1 var(--b2-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room .aw-3d-hint{bottom:58px!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room .aw-car-id--bottom{bottom:58px!important}
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room .aw-floor-stop{display:none!important}
+
+/* Photo mode: only the vehicle and its scene. */
+html[data-booth-ui="2"][data-b2-photo]:not(#pb):not(#b2) body .aw-booth-room>:not(.aw-booth-architecture):not(.aw-booth-car):not(.aw-b2-photo-exit){visibility:hidden!important}
+html[data-booth-ui="2"][data-b2-photo] .aw-b2-photo-exit{display:inline-flex}
+.aw-b2-photo-exit{display:none;position:absolute;z-index:60;top:12px;right:12px}
+html[data-booth-ui="2"][data-b2-photo]:not(#pb):not(#b2) body .aw-booth-car .aw-3d-hint{display:none!important}
+
+/* Showroom fullscreen: the shell fills the screen. */
+html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell:fullscreen{height:100vh;background:#050608}
+
+/* ── Phones and small tablets ─────────────────────────────── */
+@media (max-width:820px){
+  html[data-booth-ui="2"]{--b2-bar:48px}
+  /* The stage creates its own stacking context; lift it so its fixed booth dock stays above the rack. */
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room{position:relative!important;z-index:3!important}
+  .aw-b2-bar{gap:8px}
+  .aw-b2-brand b,.aw-b2-bar .aw-catalog-status,.aw-b2-hide-sm{display:none!important}
+  .aw-b2-brand img{height:24px}
+  .aw-b2-context{padding-left:8px;font-size:11px;flex-direction:column;align-items:flex-start;gap:2px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room{height:min(62svh,560px)!important;min-height:340px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-facility{padding-top:0!important;margin-top:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell{padding-top:0!important;margin-top:0!important}
+  /* Garage, Driver Stalls and the Dossier open as bottom sheets from the booth dock. */
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory,.aw-driver-wall){display:none!important}
+  html[data-booth-ui="2"][data-b2-sheet="garage"]:not(#pb):not(#b2) body .aw-garage-directory,
+  html[data-booth-ui="2"][data-b2-sheet="drivers"]:not(#pb):not(#b2) body .aw-driver-wall{display:block!important;position:fixed!important;z-index:890!important;left:0!important;right:0!important;bottom:calc(var(--pb-dock,64px) + env(safe-area-inset-bottom,0px))!important;top:auto!important;width:auto!important;max-height:min(70svh,640px)!important;overflow:auto!important;overscroll-behavior:contain;margin:0!important;padding:0 0 12px!important;border:1px solid var(--b2-line-2)!important;border-bottom:0!important;border-radius:14px 14px 0 0!important;background:#0b0e12!important;box-shadow:0 -18px 40px #000a!important;order:0!important}
+  html[data-booth-ui="2"][data-b2-sheet]:not(#pb):not(#b2) body .aw-b2-scrim{display:block}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory [data-league-controls],.aw-driver-wall [data-driver-controls]){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important;grid-auto-flow:row!important;grid-template-rows:none!important;grid-auto-columns:auto!important;gap:8px!important;overflow:visible!important;padding:12px!important;margin:0!important;scroll-snap-type:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory [data-league-controls],.aw-driver-wall [data-driver-controls])>*{width:auto!important;min-width:0!important;max-width:none!important;flex:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-driver-wall [data-driver-controls]>:not(button){grid-column:1/-1!important}
+  .aw-b2-scrim{display:none;position:fixed;inset:0;z-index:885;border:0;padding:0;background:rgba(0,0,0,.55)}
+  .aw-b2-sheet-head{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;gap:10px;padding:14px 12px 10px 16px;background:#0b0e12;border-bottom:1px solid var(--b2-line)}
+  .aw-b2-sheet-head::before{content:'';position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#3a424c}
+  .aw-b2-sheet-head strong{font:800 18px/1 var(--b2-display);letter-spacing:.04em;text-transform:uppercase;color:var(--b2-ink)}
+  .aw-b2-sheet-close{min-width:44px;min-height:44px;border:1px solid var(--b2-line-2);border-radius:var(--b2-radius);background:var(--b2-panel-2);color:var(--b2-ink);font:600 12px/1 Inter,system-ui,sans-serif;text-transform:uppercase;cursor:pointer}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-garage-directory .aw-rail-heading,
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-driver-wall .aw-rail-heading{display:none!important}
+  /* Rack: one swipeable row under the stage. */
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack{display:flex!important;flex-flow:row nowrap!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;grid-template-rows:none!important;scroll-snap-type:x proximity;padding:0 0 4px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack>button{width:148px!important;min-width:148px!important}
+  .aw-b2-cam{bottom:8px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-statusbar>div:first-child{display:none!important}
+  /* Rack directly under the car; the dropdown quick picker duplicates the Garage/Driver sheets and the rack. */
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-mobile-quick-picker{display:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-control-bench{gap:10px!important;padding:12px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-label{order:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-paint-rack{order:1!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{order:2!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-controls{order:3!important}
+  .aw-b2-cam button{min-height:36px;min-width:36px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room .aw-car-id--bottom{bottom:56px!important}
+}
+@media (max-width:820px) and (orientation:landscape) and (max-height:500px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room{height:calc(100svh - var(--b2-bar) - var(--pb-dock,64px))!important;min-height:240px!important}
+}
+@media (prefers-reduced-motion:reduce){html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell{transition:none}}
+
+/* Rack header stays on one line. */
+@media (min-width:821px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{flex-wrap:nowrap!important;min-width:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child{flex:1 1 120px!important;min-width:110px!important;display:block!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find input[type="search"]{width:100%!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle{flex:none!important;white-space:nowrap!important;display:flex!important;align-items:center;gap:6px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>button{flex:none!important;min-height:32px!important;height:32px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-controls,html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-nav-controls{display:flex!important;align-items:center!important;height:auto!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-nav-controls button{height:32px!important;white-space:nowrap!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-label{white-space:nowrap}
+}
+/* Laptop widths: narrower side panels, icon-only app bar. */
+@media (min-width:1024px) and (max-width:1279.98px){
+  html[data-booth-ui="2"]{--b2-left:204px;--b2-right:252px}
+  .aw-b2-bar .aw-catalog-status,.aw-b2-btn>span{display:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle span{font-size:0!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-ready-toggle span::after{content:'3D';font-size:10px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find>label:first-child{min-width:96px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{gap:6px!important}
+}
+
+/* Small tablets: the Scheme Dossier opens over the stage from the app bar instead of taking a column. */
+@media (min-width:821px) and (max-width:1023.98px){
+  html[data-booth-ui="2"]{--b2-left:200px;--b2-right:0px}
+  .aw-b2-bar .aw-catalog-status,.aw-b2-btn>span{display:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-info{position:absolute!important;top:0!important;right:0!important;bottom:0!important;width:min(320px,45vw)!important;z-index:60!important;background:#0b0e12!important;box-shadow:-18px 0 40px #000a!important}
+  html[data-booth-ui="2"][data-b2-right="closed"]:not(#pb):not(#b2) body .aw-booth-info{display:none!important}
+}
+/* Short landscape screens: the stage gets the full height; the rack follows below. */
+@media (min-width:821px) and (max-height:560px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-shell{height:auto!important;min-height:0!important;grid-template-rows:calc(100svh - var(--b2-bar)) var(--b2-rack)!important;grid-template-areas:"garage stage dossier" "stalls rack dossier"!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-garage-directory{max-height:none!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-booth-room :is(.aw-car-id--bottom,.aw-booth-statusbar>div:first-child,.aw-3d-hint){display:none!important}
+}
+/* Side panel lists are always a single column. */
+@media (min-width:821px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory [data-league-controls],.aw-driver-wall [data-driver-controls]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;grid-template-rows:none!important;overflow:visible!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is(.aw-garage-directory [data-league-controls],.aw-driver-wall [data-driver-controls])>*{grid-column:1!important;width:auto!important;min-width:0!important;max-width:none!important}
+}
+/* Laptop widths: compact rack header (accessible names are unchanged). */
+@media (min-width:821px) and (max-width:1279.98px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-control-bench{grid-template-columns:minmax(0,1fr) auto!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-rack-find{grid-column:1!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body .aw-bench-controls{grid-column:2!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body :is([data-prev-paint],[data-next-paint]){font-size:0!important;min-width:36px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-prev-paint]::after{content:'←';font-size:14px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-next-paint]::after{content:'→';font-size:14px}
+}
+@media (min-width:821px) and (max-width:1279.98px){
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-rack-search-clear]{font-size:0!important;min-width:32px!important;padding:0 8px!important}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-rack-search-clear]::after{content:'Reset';font-size:9px}
+  html[data-booth-ui="2"]:not(#pb):not(#b2) body [data-random-paint]{padding:0 8px!important}
+}
