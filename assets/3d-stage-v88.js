@@ -36,7 +36,7 @@ if(root && shell && stage && canvas && raw){
   stage.hidden=false;
   let mode='empty',downloadRequest=null;
   const showText=t=>{if(status){status.textContent=t;status.closest('.aw-booth-signal')?.classList.toggle('is-idle',!t);}if(retry)retry.hidden=t!=='RENDER UNAVAILABLE';};
-  const setMode=(value,label)=>{mode=value;shell.dataset.renderMode=value;if(modeLabel)modeLabel.textContent=label;};
+  const setMode=(value,label)=>{mode=value;shell.dataset.renderMode=value;if(modeLabel)modeLabel.textContent=label;if(value!=='3d'&&typeof stopCameraMove==='function')stopCameraMove();};
   const exportLabel=(text,enabled,title)=>{
     if(!export3d)return;
     export3d.disabled=!enabled;export3d.title=title;export3d.setAttribute('aria-label',text);
@@ -87,6 +87,7 @@ if(root && shell && stage && canvas && raw){
     if(fallback)fallback.hidden=true;
     canvas.hidden=false;if(hint)hint.hidden=false;
     exportLabel('EXPORT 3D PNG',true,'Save an image of the current 3D car');showText('');
+    if(spinning)setSpin(true);
   };
   const disposeMaterial=material=>{
     if(!material)return;
@@ -105,9 +106,12 @@ if(root && shell && stage && canvas && raw){
     if(viewerModel){scene?.remove(viewerModel);viewerModel.traverse(n=>{if(n.isMesh){n.geometry?.dispose();disposeMaterial(n.material);}});viewerModel=null;}
     activeTexture?.dispose();activeTexture=null;modelKey='';
   };
-  function destroy(){++token;downloadRequest?.abort();active=false;releaseModel();observer?.disconnect();observer=null;controls?.dispose();controls=null;renderer?.dispose();renderer?.forceContextLoss();renderer=null;camera=null;scene=null;}
+  function destroy(){++token;stopCameraMove();if(spinFrame)cancelAnimationFrame(spinFrame);spinFrame=0;downloadRequest?.abort();active=false;releaseModel();observer?.disconnect();observer=null;controls?.dispose();controls=null;renderer?.dispose();renderer?.forceContextLoss();renderer=null;camera=null;scene=null;}
   function draw(){if(!active||mode!=='3d'||document.hidden||!renderer||!scene||!camera)return;renderer.render(scene,camera);}
-  function resize(){if(!active||!renderer||!camera)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1:1.45));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();draw();}
+  function resize(){if(!active||!renderer||!camera)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1:1.45));renderer.setSize(w,h,false);camera.aspect=w/h;
+    // Booth 2.0 preview: on tall stages, widen the vertical field of view so the whole car stays framed.
+    camera.fov=document.documentElement.dataset.boothUi==='2'&&camera.aspect<1.25?Math.min(64,2*Math.atan(Math.tan(37*Math.PI/360)*1.25/camera.aspect)*180/Math.PI):37;
+    camera.updateProjectionMatrix();draw();}
   async function engine(){if(api)return api;const [T,L,C]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/controls/OrbitControls.js')]);api={THREE:T,GLTFLoader:L.GLTFLoader,OrbitControls:C.OrbitControls};return api;}
   function setup(conf){
     THREE=api.THREE;
@@ -119,7 +123,75 @@ if(root && shell && stage && canvas && raw){
     controls=new api.OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=false;controls.enablePan=true;controls.panSpeed=.52;controls.rotateSpeed=.48;controls.zoomSpeed=.72;controls.minDistance=conf.distance[0];controls.maxDistance=conf.distance[1];controls.minPolarAngle=.30;controls.maxPolarAngle=Math.PI*.73;controls.addEventListener('change',draw);
     active=true;observer=new ResizeObserver(resize);observer.observe(stage);
   }
-  function cameraPreset(conf){if(!camera||!controls)return;camera.position.set(...conf.camera);controls.target.set(0,0,0);controls.minDistance=conf.distance[0];controls.maxDistance=conf.distance[1];controls.update();}
+  function cameraPreset(conf){if(!camera||!controls)return;stopCameraMove();camera.position.set(...conf.camera);controls.target.set(0,0,0);controls.minDistance=conf.distance[0];controls.maxDistance=conf.distance[1];controls.update();}
+  /* Camera views (opt-in UI). Each body's default camera is its front three-quarter
+     hero view, so the car's front/left axes are derived from it and the model's
+     bounding box rather than hard-coded per model. Views keep the current zoom. */
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let moveFrame=0,spinFrame=0,spinning=false;
+  function stopCameraMove(){if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}}
+  function carAxes(){
+    const conf=bodies[modelKey];if(!conf||!viewerModel||!THREE)return null;
+    const size=new THREE.Box3().setFromObject(viewerModel).getSize(new THREE.Vector3());
+    const hero=new THREE.Vector3(...conf.camera);
+    const long=size.x>=size.z?'x':'z',short=long==='x'?'z':'x';
+    const front=new THREE.Vector3();front[long]=Math.sign(hero[long])||1;
+    const up=new THREE.Vector3(0,1,0),left=new THREE.Vector3().crossVectors(up,front).normalize();
+    const heroSide=new THREE.Vector3();heroSide[short]=Math.sign(hero[short])||1;
+    return {front,left,heroSide,up,elevation:Math.asin(hero.y/hero.length())};
+  }
+  function viewDirection(view){
+    const a=carAxes();if(!a)return null;
+    const flat={front34:a.front.clone().add(a.heroSide),rear34:a.front.clone().negate().add(a.heroSide),front:a.front.clone(),rear:a.front.clone().negate(),left:a.left.clone(),right:a.left.clone().negate()}[view];
+    if(view==='top'){const d=a.front.clone().multiplyScalar(Math.sin(.32));d.y=Math.cos(.32);return d.normalize();}
+    if(!flat)return null;
+    flat.normalize().multiplyScalar(Math.cos(a.elevation));flat.y=Math.sin(a.elevation);return flat.normalize();
+  }
+  function moveCamera(view){
+    if(!camera||!controls||mode!=='3d')return;
+    const conf=bodies[modelKey];if(!conf)return;
+    stopCameraMove();
+    let toDir,toDist;
+    if(view==='reset'){const p=new THREE.Vector3(...conf.camera);toDist=p.length();toDir=p.normalize();}
+    else{toDir=viewDirection(view);if(!toDir)return;toDist=THREE.MathUtils.clamp(camera.position.distanceTo(controls.target),conf.distance[0],conf.distance[1]);}
+    const fromTarget=controls.target.clone(),fromDir=camera.position.clone().sub(fromTarget),fromDist=fromDir.length();fromDir.normalize();
+    const finish=()=>{controls.target.set(0,0,0);camera.position.copy(toDir).multiplyScalar(toDist);controls.update();draw();};
+    if(reduceMotion.matches){finish();return;}
+    const start=performance.now(),duration=480,origin=new THREE.Vector3();
+    const step=now=>{
+      const t=Math.min(1,(now-start)/duration),k=t<.5?2*t*t:1-((-2*t+2)**2)/2;
+      const dir=fromDir.clone().lerp(toDir,k);if(dir.lengthSq()<1e-6)dir.copy(toDir);dir.normalize();
+      controls.target.copy(fromTarget).lerp(origin,k);
+      camera.position.copy(controls.target).add(dir.multiplyScalar(fromDist+(toDist-fromDist)*k));
+      controls.update();draw();
+      moveFrame=t<1?requestAnimationFrame(step):0;
+    };
+    moveFrame=requestAnimationFrame(step);
+  }
+  function setSpin(on){
+    spinning=!!on;
+    if(controls){controls.autoRotate=spinning;controls.autoRotateSpeed=1.1;}
+    if(spinFrame){cancelAnimationFrame(spinFrame);spinFrame=0;}
+    const tick=()=>{spinFrame=0;if(!spinning||!controls||mode!=='3d'||document.hidden)return;controls.update();spinFrame=requestAnimationFrame(tick);};
+    if(spinning)spinFrame=requestAnimationFrame(tick);
+    document.dispatchEvent(new CustomEvent('aetherwing:autorotate-state',{detail:{on:spinning}}));
+  }
+  /* A higher-resolution copy of the current 3D view for the Render Studio. The
+     interactive pixel ratio is restored afterwards, so exports do not depend on
+     the on-screen quality setting. Returns null unless this paint is rendered in 3D. */
+  async function snapshotURL(slug,scale=2){
+    if(mode!=='3d'||!renderer||!camera||!chosen||chosen.slug!==slug)return null;
+    const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return null;
+    const max=renderer.capabilities.maxTextureSize||4096,ratio=Math.max(1,Math.min(scale,max/Math.max(w,h)));
+    const previous=renderer.getPixelRatio();
+    try{renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);renderer.render(scene,camera);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      return blob?URL.createObjectURL(blob):null;}
+    finally{if(renderer){renderer.setPixelRatio(previous);renderer.setSize(w,h,false);draw();}}
+  }
+  window.AetherwingStage={snapshotURL,isReady:slug=>mode==='3d'&&chosen?.slug===slug};
+  document.addEventListener('aetherwing:camera',e=>moveCamera(e.detail?.view));
+  document.addEventListener('aetherwing:autorotate',e=>setSpin(e.detail?.on));
   function syncLandedConfetti(){
     clearLandedConfetti();
     const preset=shell.dataset.lighting||'showroom';
